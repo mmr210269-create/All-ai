@@ -694,4 +694,201 @@
 
       if (config.engine === 'gemini') {
         if (!config.gemini) throw new Error('Gemini API key missing hai! CFG tab mein daalo.');
-        const res 
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${config.gemini}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: sysPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: prompt }] }]
+          })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+        return data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response.';
+      }
+
+      if (config.engine === 'groq') {
+        if (!config.groq) throw new Error('Groq API key missing hai! CFG tab mein daalo.');
+        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${config.groq}` },
+          body: JSON.stringify({
+            model: 'llama-3.3-70b-versatile',
+            messages: [{ role: 'system', content: sysPrompt }, { role: 'user', content: prompt }]
+          })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+        return data.choices?.[0]?.message?.content || 'No response.';
+      }
+
+      if (config.engine === 'openrouter') {
+        if (!config.openrouter) throw new Error('OpenRouter API key missing hai! CFG tab mein daalo.');
+        const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${config.openrouter}` },
+          body: JSON.stringify({
+            model: 'openrouter/free',
+            messages: [{ role: 'system', content: sysPrompt }, { role: 'user', content: prompt }]
+          })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+        return data.choices?.[0]?.message?.content || 'No response.';
+      }
+    }
+
+    // YouTube Media
+    async function searchOrPlayYT() {
+      const q = document.getElementById('yt-query').value.trim();
+      if (!q) return;
+
+      const idMatch = q.match(/(?:v=|youtu\.be\/|shorts\/)([a-zA-Z0-9_-]{11})/) || (q.length === 11 ? [null, q] : null);
+      if (idMatch) {
+        playYTVideo(idMatch[1]);
+        return;
+      }
+
+      if (!config.yt) {
+        showToast('Search ke liye CFG mein YouTube API key daalo, ya direct video link paste karo');
+        return;
+      }
+
+      try {
+        const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=8&q=${encodeURIComponent(q)}&key=${config.yt}`);
+        const data = await res.json();
+        const box = document.getElementById('yt-results');
+        box.innerHTML = '';
+        (data.items || []).forEach(item => {
+          const div = document.createElement('div');
+          div.className = 'list-item';
+          div.innerHTML = `<span>${item.snippet.title}</span>`;
+          const btn = document.createElement('button');
+          btn.textContent = 'PLAY';
+          btn.onclick = () => playYTVideo(item.id.videoId);
+          div.appendChild(btn);
+          box.appendChild(div);
+        });
+      } catch (e) {
+        showToast('YouTube search fail hua');
+      }
+    }
+
+    function playYTVideo(videoId) {
+      document.getElementById('yt-frame').src = `https://www.youtube.com/embed/${videoId}?autoplay=1`;
+    }
+
+    // Audius Songs
+    async function searchSongs() {
+      const q = document.getElementById('song-query').value.trim();
+      if (!q) return;
+      const box = document.getElementById('song-results');
+      box.innerHTML = '<div style="font-size:12px;color:var(--muted)">Searching...</div>';
+      try {
+        const res = await fetch(`${AUDIUS_HOST}/v1/tracks/search?query=${encodeURIComponent(q)}&app_name=NEXUS_AI`);
+        const data = await res.json();
+        box.innerHTML = '';
+        (data.data || []).slice(0, 10).forEach(track => {
+          const div = document.createElement('div');
+          div.className = 'list-item';
+          div.innerHTML = `<span><b>${track.title}</b><br><small style="color:var(--muted)">${track.user?.name || ''}</small></span>`;
+          const btn = document.createElement('button');
+          btn.textContent = 'PLAY';
+          btn.onclick = () => {
+            const audio = document.getElementById('audio-player');
+            audio.src = `${AUDIUS_HOST}/v1/tracks/${track.id}/stream?app_name=NEXUS_AI`;
+            audio.play();
+            document.getElementById('song-title').textContent = track.title;
+          };
+          div.appendChild(btn);
+          box.appendChild(div);
+        });
+      } catch (e) {
+        box.innerHTML = '<div style="font-size:12px;color:var(--danger)">Songs load nahi hue.</div>';
+      }
+    }
+
+    // Vault (Contacts)
+    function addContact() {
+      const name = document.getElementById('c-name').value.trim();
+      const rawNum = document.getElementById('c-num').value.replace(/\D/g, '');
+      if (!name || rawNum.length < 10) return showToast('Sahi naam aur 10-digit number daalo');
+      const finalNum = rawNum.length === 10 ? '91' + rawNum : rawNum;
+      contacts.push({ name, num: finalNum });
+      localStorage.setItem('nexus_contacts_v6', JSON.stringify(contacts));
+      document.getElementById('c-name').value = '';
+      document.getElementById('c-num').value = '';
+      renderContacts();
+      updateHeader();
+      showToast('Contact saved');
+    }
+
+    function deleteContact(idx) {
+      contacts.splice(idx, 1);
+      localStorage.setItem('nexus_contacts_v6', JSON.stringify(contacts));
+      renderContacts();
+      updateHeader();
+    }
+
+    function renderContacts() {
+      const box = document.getElementById('contact-list');
+      document.getElementById('contact-count').textContent = contacts.length;
+      box.innerHTML = '';
+      contacts.forEach((c, i) => {
+        const div = document.createElement('div');
+        div.className = 'list-item';
+        div.innerHTML = `<span><b>${c.name}</b><br><small style="color:var(--muted)">+${c.num}</small></span>`;
+        const actions = document.createElement('div');
+        actions.style.display = 'flex';
+        actions.style.gap = '6px';
+        const wa = document.createElement('button');
+        wa.className = 'wa-btn';
+        wa.textContent = 'WA';
+        wa.onclick = () => window.open(`https://wa.me/${c.num}`, '_blank');
+        const del = document.createElement('button');
+        del.className = 'active-red';
+        del.textContent = 'X';
+        del.onclick = () => deleteContact(i);
+        actions.appendChild(wa);
+        actions.appendChild(del);
+        div.appendChild(actions);
+        box.appendChild(div);
+      });
+    }
+
+    // Config Save/Load
+    function loadConfigUI() {
+      document.getElementById('cfg-ainame').value = config.aiName || 'JARVIS';
+      document.getElementById('cfg-creator').value = config.creator || 'Arvind';
+      document.getElementById('cfg-engine').value = config.engine || 'gemini';
+      document.getElementById('cfg-gemini').value = config.gemini || '';
+      document.getElementById('cfg-groq').value = config.groq || '';
+      document.getElementById('cfg-openrouter').value = config.openrouter || '';
+      document.getElementById('cfg-yt').value = config.yt || '';
+    }
+
+    function saveConfig() {
+      config = {
+        aiName: document.getElementById('cfg-ainame').value.trim() || 'JARVIS',
+        creator: document.getElementById('cfg-creator').value.trim() || 'Arvind',
+        engine: document.getElementById('cfg-engine').value,
+        gemini: document.getElementById('cfg-gemini').value.trim(),
+        groq: document.getElementById('cfg-groq').value.trim(),
+        openrouter: document.getElementById('cfg-openrouter').value.trim(),
+        yt: document.getElementById('cfg-yt').value.trim()
+      };
+      localStorage.setItem('nexus_cfg_v6', JSON.stringify(config));
+      updateHeader();
+      showToast('Settings saved!');
+    }
+
+    window.onload = () => {
+      loadConfigUI();
+      renderContacts();
+      renderChat();
+      updateHeader();
+    };
+  </script>
+</body>
+</html>
+
