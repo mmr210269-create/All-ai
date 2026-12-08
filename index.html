@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEXUS AI // v6.0 MASTER</title>
+  <style>
+    :root {
+      --bg: #060913;
+      --bg-grad: radial-gradient(circle at top right, #121c38 0%, #060913 65%);
+      --glass: rgba(17, 25, 45, 0.78);
+      --glass-border: rgba(0, 229, 255, 0.22);
+      --cyan: #00e5ff;
+      --violet: #8b5cf6;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --danger: #ff4757;
+      --wa: #25d366;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      background-image: var(--bg-grad);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header */
+    header {
+      background: rgba(10, 15, 30, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--glass-border);
+      padding: 12px 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .brand {
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 1px;
+      color: var(--cyan);
+    }
+
+    .sub-status {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .hdr-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    /* Buttons & Inputs */
+    button {
+      background: linear-gradient(135deg, var(--cyan), var(--violet));
+      color: #fff;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+
+    button:active {
+      transform: scale(0.95);
+    }
+
+    button.ghost {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
+    }
+
+    button.active-red {
+      background: var(--danger);
+    }
+
+    button.wa-btn {
+      background: var(--wa);
+      color: #041b0c;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.15);
+    }
+
+    /* Main Views */
+    main {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .tab-view {
+      display: none;
+      height: 100%;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    .tab-view.active {
+      display: flex;
+    }
+
+    /* Chat View */
+    #tab-chat {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    #chat-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg {
+      max-width: 86%;
+      padding: 10px 13px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .msg.ai {
+      align-self: flex-start;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.2), rgba(139, 92, 246, 0.28));
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.err {
+      align-self: center;
+      background: rgba(255, 71, 87, 0.15);
+      border: 1px solid var(--danger);
+      color: #ffb3ba;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .msg-meta {
+      font-size: 10px;
+      opacity: 0.6;
+      margin-bottom: 4px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .action-card {
+      margin-top: 8px;
+      padding: 10px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--wa);
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chat-bar {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      background: rgba(10, 15, 30, 0.95);
+      border-top: 1px solid var(--glass-border);
+    }
+
+    /* Sub-tabs & Cards */
+    .sub-nav {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .sub-nav button {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .sub-nav button.active {
+      background: linear-gradient(135deg, var(--cyan), var(--violet));
+      border-color: transparent;
+    }
+
+    .sub-pane {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sub-pane.active {
+      display: flex;
+    }
+
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sec-head {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .player-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .player-wrap iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    .lock-shield {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 9, 19, 0.72);
+      backdrop-filter: blur(3px);
+      z-index: 5;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .lock-shield.active {
+      display: flex;
+    }
+
+    .list-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      font-size: 13px;
+    }
+
+    /* Bottom Nav */
+    nav {
+      display: flex;
+      background: rgba(10, 15, 30, 0.96);
+      border-top: 1px solid var(--glass-border);
+      padding: 6px;
+      gap: 6px;
+    }
+
+    nav button {
+      flex: 1;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 4px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+
+    nav button.active {
+      background: rgba(0, 229, 255, 0.14);
+      color: var(--cyan);
+      border: 1px solid var(--glass-border);
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--cyan);
+      color: #060913;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 99;
+    }
+
+    #toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand-wrap">
+      <div class="pulse-dot"></div>
+      <div>
+        <div class="brand" id="hdr-brand">JARVIS</div>
+        <div class="sub-status" id="hdr-sub">NEXUS v6.0 • ONLINE</div>
+      </div>
+    </div>
+    <div class="hdr-btns">
+      <button class="ghost" id="btn-tts" onclick="toggleTTS()">TTS: OFF</button>
+      <button class="ghost" onclick="clearChat()">CLEAR</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- CHAT TAB -->
+    <section id="tab-chat" class="tab-view active">
+      <div id="chat-box"></div>
+      <div class="chat-bar">
+        <button class="ghost" id="btn-mic" onclick="startVoice()">MIC</button>
+        <input type="text" id="chat-input" placeholder="Command ya message likho..." onkeydown="if(event.key==='Enter') sendMessage()" />
+        <button onclick="sendMessage()">SEND</button>
+      </div>
+    </section>
+
+    <!-- MEDIA TAB -->
+    <section id="tab-media" class="tab-view">
+      <div class="sub-nav">
+        <button class="active" onclick="switchSubTab('yt', this)">YOUTUBE</button>
+        <button onclick="switchSubTab('songs', this)">SONGS</button>
+      </div>
+
+      <!-- YouTube Pane -->
+      <div id="media-yt" class="sub-pane active">
+        <div class="card">
+          <div class="player-wrap">
+            <div id="yt-lock-shield" class="lock-shield">TOUCH LOCKED</div>
+            <iframe id="yt-frame" src="" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="yt-query" placeholder="YouTube search ya video link..." onkeydown="if(event.key==='Enter') searchOrPlayYT()" />
+            <button onclick="searchOrPlayYT()">GO</button>
+          </div>
+          <button class="ghost" onclick="toggleLock('yt')">TOGGLE TOUCH LOCK</button>
+        </div>
+        <div id="yt-results" class="list-box"></div>
+      </div>
+
+      <!-- Songs Pane -->
+      <div id="media-songs" class="sub-pane">
+        <div class="card" style="position:relative;">
+          <div id="song-lock-shield" class="lock-shield">TOUCH LOCKED</div>
+          <div id="song-title" style="font-size:12px; color:var(--cyan); font-weight:600;">No track playing</div>
+          <audio id="audio-player" controls style="width:100%;"></audio>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="song-query" placeholder="Song ya artist search karo..." onkeydown="if(event.key==='Enter') searchSongs()" />
+            <button onclick="searchSongs()">FIND</button>
+          </div>
+          <button class="ghost" onclick="toggleLock('song')">TOGGLE TOUCH LOCK</button>
+        </div>
+        <div id="song-results" class="list-box"></div>
+      </div>
+    </section>
+
+    <!-- VAULT TAB -->
+    <section id="tab-vault" class="tab-view">
+      <div class="card">
+        <div class="sec-head">Add WhatsApp Contact</div>
+        <div class="field">
+          <label>Name</label>
+          <input type="text" id="c-name" placeholder="e.g. Pawan" />
+        </div>
+        <div class="field">
+          <label>Phone Number (10 digits)</label>
+          <input type="tel" id="c-num" placeholder="e.g. 9876543210" />
+        </div>
+        <button onclick="addContact()">SAVE CONTACT</button>
+      </div>
+      <div class="sec-head" style="margin-top:14px;">Saved Contacts (<span id="contact-count">0</span>)</div>
+      <div id="contact-list" class="list-box"></div>
+    </section>
+
+    <!-- CFG TAB -->
+    <section id="tab-cfg" class="tab-view">
+      <div class="card">
+        <div class="sec-head">1. Identity & Engine</div>
+        <div class="field">
+          <label>AI Name</label>
+          <input type="text" id="cfg-ainame" />
+        </div>
+        <div class="field">
+          <label>Creator Name</label>
+          <input type="text" id="cfg-creator" />
+        </div>
+        <div class="field">
+          <label>Active AI Engine</label>
+          <select id="cfg-engine">
+            <option value="gemini">Google Gemini (gemini-2.0-flash)</option>
+            <option value="groq">Groq (llama-3.3-70b-versatile)</option>
+            <option value="openrouter">OpenRouter (Auto Free)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px;">
+        <div class="sec-head">2. Multi-API Key Vault</div>
+        <div class="field">
+          <label>Gemini API Key</label>
+          <input type="password" id="cfg-gemini" placeholder="AIza..." />
+        </div>
+        <div class="field">
+          <label>Groq API Key</label>
+          <input type="password" id="cfg-groq" placeholder="gsk_..." />
+        </div>
+        <div class="field">
+          <label>OpenRouter API Key</label>
+          <input type="password" id="cfg-openrouter" placeholder="sk-or-..." />
+        </div>
+        <div class="field">
+          <label>YouTube Data API Key (Optional)</label>
+          <input type="password" id="cfg-yt" placeholder="AIza..." />
+        </div>
+        <button onclick="saveConfig()">SAVE ALL SETTINGS</button>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="active" onclick="switchTab('chat', this)">CHAT</button>
+    <button onclick="switchTab('media', this)">MEDIA</button>
+    <button onclick="switchTab('vault', this)">VAULT</button>
+    <button onclick="switchTab('cfg', this)">CFG</button>
+  </nav>
+
+  <div id="toast">Saved!</div>
+
+  <script>
+    let ttsEnabled = false;
+    const AUDIUS_HOST = "https://discoveryprovider.audius.co";
+
+    let config = JSON.parse(localStorage.getItem('nexus_cfg_v6') || 'null') || {
+      aiName: 'JARVIS',
+      creator: 'Arvind',
+      engine: 'gemini',
+      gemini: '',
+      groq: '',
+      openrouter: '',
+      yt: ''
+    };
+
+    let chatHistory = JSON.parse(localStorage.getItem('nexus_chat_v6') || '[]');
+    let contacts = JSON.parse(localStorage.getItem('nexus_contacts_v6') || '[]');
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function updateHeader() {
+      document.getElementById('hdr-brand').textContent = config.aiName || 'JARVIS';
+      document.getElementById('hdr-sub').textContent = `NEXUS v6.0 • ${config.engine.toUpperCase()} • ${contacts.length} VAULT`;
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    function switchSubTab(id, btn) {
+      document.querySelectorAll('.sub-pane').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.sub-nav button').forEach(el => el.classList.remove('active'));
+      document.getElementById('media-' + id).classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    function toggleLock(type) {
+      const el = document.getElementById(type === 'yt' ? 'yt-lock-shield' : 'song-lock-shield');
+      el.classList.toggle('active');
+    }
+
+    function toggleTTS() {
+      ttsEnabled = !ttsEnabled;
+      const btn = document.getElementById('btn-tts');
+      btn.textContent = ttsEnabled ? 'TTS: ON' : 'TTS: OFF';
+      btn.classList.toggle('active-red', ttsEnabled);
+      if (!ttsEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
+    }
+
+    function speakText(text) {
+      if (!ttsEnabled || !window.speechSynthesis) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'hi-IN';
+      window.speechSynthesis.speak(u);
+    }
+
+    function startVoice() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return showToast('Browser mein mic support nahi hai');
+      const rec = new SR();
+      rec.lang = 'hi-IN';
+      const btn = document.getElementById('btn-mic');
+      btn.classList.add('active-red');
+      rec.onresult = (e) => {
+        document.getElementById('chat-input').value = e.results[0][0].transcript;
+        sendMessage();
+      };
+      rec.onend = () => btn.classList.remove('active-red');
+      rec.start();
+    }
+
+    // Chat Logic
+    function renderChat() {
+      const box = document.getElementById('chat-box');
+      box.innerHTML = '';
+      if (chatHistory.length === 0) {
+        appendMsgUI('ai', `System online, ${config.creator}. CFG tab mein API key daal do aur shuru ho jao.`);
+      } else {
+        chatHistory.forEach(m => appendMsgUI(m.role, m.text, m.wa));
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendMsgUI(role, text, waData = null) {
+      const box = document.getElementById('chat-box');
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+
+      const meta = document.createElement('div');
+      meta.className = 'msg-meta';
+      meta.textContent = role === 'user' ? (config.creator || 'YOU').toUpperCase() : (role === 'err' ? 'ERROR' : (config.aiName || 'AI').toUpperCase());
+      div.appendChild(meta);
+
+      const content = document.createElement('div');
+      content.textContent = text;
+      div.appendChild(content);
+
+      if (waData) {
+        const card = document.createElement('div');
+        card.className = 'action-card';
+        card.innerHTML = `<span>WhatsApp to <b>${waData.name}</b></span>`;
+        const aBtn = document.createElement('button');
+        aBtn.className = 'wa-btn';
+        aBtn.textContent = 'OPEN WA';
+        aBtn.onclick = () => window.open(`https://wa.me/${waData.num}?text=${encodeURIComponent(waData.msg)}`, '_blank');
+        card.appendChild(aBtn);
+        div.appendChild(card);
+      }
+
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function clearChat() {
+      chatHistory = [];
+      localStorage.removeItem('nexus_chat_v6');
+      renderChat();
+      showToast('Chat cleared');
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+
+      chatHistory.push({ role: 'user', text });
+      appendMsgUI('user', text);
+      localStorage.setItem('nexus_chat_v6', JSON.stringify(chatHistory.slice(-40)));
+
+      // Local WhatsApp Command Check: "whatsapp Name message..." or "msg Name message..."
+      const waMatch = text.match(/^(?:whatsapp|wa|msg|message)\s+(\S+)\s+(.+)$/i);
+      if (waMatch) {
+        const target = waMatch[1].toLowerCase();
+        const msgBody = waMatch[2];
+        const found = contacts.find(c => c.name.toLowerCase().includes(target));
+        if (found) {
+          const reply = `Contact mil gaya: ${found.name}. Button dabao aur message bhejo.`;
+          const waData = { name: found.name, num: found.num, msg: msgBody };
+          chatHistory.push({ role: 'ai', text: reply, wa: waData });
+          appendMsgUI('ai', reply, waData);
+          speakText(reply);
+          localStorage.setItem('nexus_chat_v6', JSON.stringify(chatHistory.slice(-40)));
+          return;
+        }
+      }
+
+      try {
+        const reply = await callAI(text);
+        chatHistory.push({ role: 'ai', text: reply });
+        appendMsgUI('ai', reply);
+        speakText(reply);
+        localStorage.setItem('nexus_chat_v6', JSON.stringify(chatHistory.slice(-40)));
+      } catch (err) {
+        appendMsgUI('err', err.message || 'API call failed. CFG tab mein key check karo.');
+      }
+    }
+
+    async function callAI(prompt) {
+      const sysPrompt = `You are ${config.aiName}, a smart AI assistant created by ${config.creator}. Reply concisely and helpfully.`;
+
+      if (config.engine === 'gemini') {
+        if (!config.gemini) throw new Error('Gemini API key missing hai! CFG tab mein daalo.');
+        const res 
